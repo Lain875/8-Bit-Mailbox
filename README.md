@@ -1,2 +1,2 @@
 # 8-Bit-Mailbox
-个性化AI聊天app
+8比特信箱-个性化的AI聊天app
