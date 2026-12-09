@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#000000" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>8-Bit-Mailbox</title>
+    <link rel="preload" href="/pixel_font.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body style="background:#000000">
+    <div id="introScreen" class="intro hidden" aria-hidden="true">
+      <div class="intro-line"><span id="introText" class="intro-text"></span></div>
+    </div>
+    <div id="bootScreen" class="boot" style="background:#000000">
+      <div class="boot-inner">
+        <div class="boot-title">8-BIT-MAILBOX</div>
+        <div class="boot-sub">BOOT SEQUENCE</div>
+        <div id="bootLines" class="boot-lines"></div>
+        <div id="bootError" class="boot-error hidden"></div>
+        <div id="bootRetry" class="boot-retry hidden">TAP TO RETRY</div>
+        <div id="bootStart" class="boot-start" role="button" tabindex="0">START</div>
+      </div>
+      <div id="gate" class="gate hidden">
+        <div class="gate-inner">
+          <section class="gate-step hidden" data-gate="theme">
+            <div id="gateTheme" class="gate-theme" aria-hidden="true"></div>
+          </section>
+          <section class="gate-step" data-gate="persona">
+            <div class="gate-heading">YOUR PERSONA</div>
+            <textarea id="gatePersona" class="gate-input" rows="4" placeholder="写下你的人设，可留空"></textarea>
+            <div class="gate-nav">
+              <button id="gatePersonaNext" class="gate-btn">NEXT</button>
+            </div>
+          </section>
+          <section class="gate-step hidden" data-gate="avatar">
+            <div class="gate-heading">AVATAR</div>
+            <div class="gate-slot-row">
+              <div class="gate-slot-col">
+                <button class="gate-slot" data-slot="ai" type="button" aria-label="选择 AI 头像">
+                  <img id="gateAiAvatar" class="gate-slot-img" alt="" />
+                  <span class="gate-slot-ph">头像预览</span>
+                </button>
+                <span class="gate-slot-cap">AI</span>
+              </div>
+              <div class="gate-slot-col">
+                <button class="gate-slot" data-slot="user" type="button" aria-label="选择我的头像">
+                  <img id="gateUserAvatar" class="gate-slot-img" alt="" />
+                  <span class="gate-slot-ph">头像预览</span>
+                </button>
+                <span class="gate-slot-cap">我</span>
+              </div>
+            </div>
+            <div class="gate-nav">
+              <button id="gateAvatarNext" class="gate-btn">NEXT</button>
+              <button id="gateAvatarBack" class="gate-btn back">BACK</button>
+            </div>
+          </section>
+          <section class="gate-step hidden" data-gate="api">
+            <div class="gate-heading">API 配置</div>
+            <p class="gate-note">对话模型目前仅支持 DeepSeek</p>
+            <div id="gateApiForm" class="gate-form">
+              <label class="gate-field"><span>对话 API Key</span><input id="gateApiKey" type="text" autocomplete="off" /></label>
+              <label class="gate-field"><span>对话接口 URL</span><input id="gateApiUrl" type="text" autocomplete="off" /></label>
+              <label class="gate-field"><span>对话模型名称</span><input id="gateApiModel" type="text" autocomplete="off" /></label>
+              <label class="gate-field"><span>记忆向量 Key</span><input id="gateEmbKey" type="text" autocomplete="off" /></label>
+              <label class="gate-field"><span>向量接口 URL</span><input id="gateEmbUrl" type="text" autocomplete="off" /></label>
+              <label class="gate-field"><span>向量模型名称</span><input id="gateEmbModel" type="text" autocomplete="off" /></label>
+              <div class="gate-nav">
+                <button id="gateApiDone" class="gate-btn">NEXT</button>
+                <button id="gateApiBack" class="gate-btn back">BACK</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div id="app" class="app booting">
+      <header class="topbar">
+        <button id="btnTitle" class="topbar-title" aria-label="记忆中枢">AI</button>
+        <div class="topbar-actions"></div>
+      </header>
+
+      <main id="messages" class="messages">
+        <div id="messagesInner" class="messages-inner"></div>
+      </main>
+
+      <div id="quoteBar" class="quote-bar hidden">
+        <div id="quoteText" class="quote-text"></div>
+        <button id="btnClearQuote" class="quote-remove" aria-label="取消引用">✕</button>
+      </div>
+
+      <div id="pendingImageBar" class="pending-bar hidden">
+        <img id="pendingImageThumb" class="pending-thumb" alt="待发送图片" />
+        <button id="btnClearPending" class="pending-remove" aria-label="移除图片">✕</button>
+      </div>
+
+      <footer class="composer">
+        <button id="btnImage" class="composer-btn ghost" aria-label="发送图片" tabindex="-1">图片</button>
+        <textarea id="input" class="input" rows="1" placeholder="输入消息..."></textarea>
+        <button id="btnSend" class="composer-btn primary" aria-label="发送" tabindex="-1">发送</button>
+      </footer>
+    </div>
+
+    <div id="settingsSheet" class="sheet hidden" role="dialog" aria-modal="true">
+      <div class="hub-shell" id="hubShell" data-view="menu">
+        <div class="hub-top">
+          <span id="hubHeading" class="hub-heading">记忆中枢</span>
+          <button id="btnCloseSettings" class="icon-btn danger" aria-label="关闭">✕</button>
+        </div>
+
+        <nav class="tabs hub-menu" id="tabs">
+          <button class="tab hub-item" data-tab="logs" type="button"><span class="hub-num">01</span><span class="hub-label">运行日志</span></button>
+          <div class="hub-rule" aria-hidden="true"></div>
+          <button class="tab hub-item" data-tab="core" type="button"><span class="hub-num">02</span><span class="hub-label">核心记忆</span></button>
+          <div class="hub-rule" aria-hidden="true"></div>
+          <button class="tab hub-item" data-tab="history" type="button"><span class="hub-num">03</span><span class="hub-label">历史记录</span></button>
+          <div class="hub-rule" aria-hidden="true"></div>
+          <button class="tab hub-item" data-tab="persona" type="button"><span class="hub-num">04</span><span class="hub-label">人设编辑</span></button>
+          <div class="hub-rule" aria-hidden="true"></div>
+          <button class="tab hub-item" data-tab="avatar" type="button"><span class="hub-num">05</span><span class="hub-label">头像设置</span></button>
+          <div class="hub-rule" aria-hidden="true"></div>
+          <button class="tab hub-item" data-tab="habit" type="button"><span class="hub-num">06</span><span class="hub-label">使用习惯</span></button>
+          <div class="hub-rule" aria-hidden="true"></div>
+          <button class="tab hub-item" data-tab="api" type="button"><span class="hub-num">07</span><span class="hub-label">API设置</span></button>
+          <div class="hub-rule" aria-hidden="true"></div>
+          <button class="tab hub-item" data-tab="export" type="button"><span class="hub-num">08</span><span class="hub-label">导出记忆</span></button>
+          <div class="hub-rule" aria-hidden="true"></div>
+          <button class="tab hub-item" data-tab="import" type="button"><span class="hub-num">09</span><span class="hub-label">导入记忆</span></button>
+          <div class="hub-rule" aria-hidden="true"></div>
+          <button class="tab hub-item" data-tab="startover" type="button"><span class="hub-num">10</span><span class="hub-label">重新开始</span></button>
+        </nav>
+
+        <section class="tab-panel" data-panel="logs">
+          <div id="logList" class="list"></div>
+        </section>
+
+        <section class="tab-panel" data-panel="core">
+          <div id="coreList" class="list"></div>
+        </section>
+
+        <section class="tab-panel" data-panel="history">
+          <p class="hint">仅显示今日历史，长按删除</p>
+          <div id="historyList" class="list"></div>
+        </section>
+
+        <section class="tab-panel" data-panel="persona">
+          <p class="hint">仅编辑人设，保存后立即生效</p>
+          <textarea id="personaEdit" class="textarea"></textarea>
+          <div class="row-actions">
+            <button id="btnResetPersona" class="btn ghost">恢复默认</button>
+            <button id="btnSavePersona" class="btn primary">保存人设</button>
+          </div>
+        </section>
+
+        <section class="tab-panel" data-panel="avatar">
+          <p class="hint">选择头像图片，保存后立即生效</p>
+          <div class="avatar-row">
+            <span class="avatar-label">AI头像：</span>
+            <button class="avatar-slot" id="btnPickAiAvatar" type="button" aria-label="选择 AI 头像">
+              <img id="aiAvatarPreview" class="avatar-preview" alt="" />
+              <span class="avatar-ph">头像预览</span>
+            </button>
+            <span id="aiAvatarName" class="avatar-name">未设置</span>
+          </div>
+          <div class="avatar-row">
+            <span class="avatar-label">我的头像：</span>
+            <button class="avatar-slot" id="btnPickUserAvatar" type="button" aria-label="选择我的头像">
+              <img id="userAvatarPreview" class="avatar-preview" alt="" />
+              <span class="avatar-ph">头像预览</span>
+            </button>
+            <span id="userAvatarName" class="avatar-name">未设置</span>
+          </div>
+          <div class="row-actions">
+            <button id="btnClearAvatar" class="btn ghost">清除头像</button>
+            <button id="btnSaveAvatar" class="btn primary">保存头像</button>
+          </div>
+        </section>
+
+        <section class="tab-panel" data-panel="habit">
+          <label class="switch-row">
+            <span class="switch-label">分段发送</span>
+            <span class="switch-desc">输入框为空时点发送才真正提交给 AI</span>
+            <input id="toggleSegmentSend" class="switch-input" type="checkbox" />
+            <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+          </label>
+          <label class="switch-row">
+            <span class="switch-label">AI 回复不分段</span>
+            <span class="switch-desc">无论 AI 说什么都只显示成一个气泡</span>
+            <input id="toggleAiNoSegment" class="switch-input" type="checkbox" />
+            <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+          </label>
+          <label class="switch-row">
+            <span class="switch-label">引用气泡</span>
+            <span class="switch-desc">长按菜单显示“引用”，可只引用点中的那一段气泡</span>
+            <input id="toggleQuoteBubble" class="switch-input" type="checkbox" />
+            <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+          </label>
+        </section>
+
+        <section class="tab-panel" data-panel="api">
+          <label class="field"><span>对话 API Key</span><input id="apiDeepseekKey" class="input-field" type="text" /></label>
+          <label class="field"><span>对话接口 URL</span><input id="apiChatUrl" class="input-field" type="text" /></label>
+          <label class="field"><span>对话模型名称</span><input id="apiChatModel" class="input-field" type="text" /></label>
+          <label class="field"><span>记忆向量 Key</span><input id="apiDashKey" class="input-field" type="text" /></label>
+          <label class="field"><span>向量接口 URL</span><input id="apiEmbUrl" class="input-field" type="text" /></label>
+          <label class="field"><span>向量模型名称</span><input id="apiEmbModel" class="input-field" type="text" /></label>
+          <div class="row-actions">
+            <button id="btnResetApi" class="btn ghost">恢复默认</button>
+            <button id="btnSaveApi" class="btn primary">保存 API</button>
+          </div>
+        </section>
+
+        <section class="tab-panel" data-panel="export">
+          <p class="hint">把日志、核心记忆、人设、头像等全部记忆导出到手机“下载/记忆备份日期”文件夹。</p>
+          <div class="row-actions">
+            <button id="btnExportMemory" class="btn primary">导出到下载目录</button>
+          </div>
+          <p id="exportStatus" class="hint"></p>
+        </section>
+
+        <section class="tab-panel" data-panel="import">
+          <p class="hint">在文件界面里找到“记忆备份”文件夹，进入该文件夹后点“使用此文件夹”即可导入。API 配置会保留。</p>
+          <div class="row-actions">
+            <button id="btnImportMemory" class="btn primary">选择备份文件夹</button>
+          </div>
+          <p id="importStatus" class="hint"></p>
+        </section>
+
+        <section class="tab-panel" data-panel="startover"></section>
+      </div>
+    </div>
+
+    <div id="coreEditSheet" class="confirm-sheet hidden" role="dialog" aria-modal="true">
+      <div class="confirm-panel">
+        <div id="coreEditText" class="confirm-text">重写这一条？</div>
+        <div class="confirm-actions">
+          <button id="coreEditOk" class="confirm-btn go">重写</button>
+          <button id="coreEditCancel" class="confirm-btn">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="coreActionSheet" class="action-sheet hidden" role="dialog" aria-modal="true">
+      <div class="action-panel">
+        <button id="coreActionEdit" class="action-btn">手动编辑</button>
+        <button id="coreActionDelete" class="action-btn">删除</button>
+        <button id="coreActionCancel" class="action-btn cancel">取消</button>
+      </div>
+    </div>
+
+    <div id="coreManualSheet" class="confirm-sheet hidden" role="dialog" aria-modal="true">
+      <div class="confirm-panel">
+        <div class="confirm-text">编辑这条核心记忆</div>
+        <textarea id="coreManualInput" class="core-edit-input" rows="3" maxlength="500"></textarea>
+        <div class="confirm-actions">
+          <button id="coreManualSave" class="confirm-btn go">保存</button>
+          <button id="coreManualCancel" class="confirm-btn">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="startOverScreen" class="start-over hidden" style="background:#000000">
+      <button id="startOverBack" class="start-over-back" type="button">BACK</button>
+      <div class="start-over-label">Start over</div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <div id="actionSheet" class="action-sheet hidden" role="dialog" aria-modal="true">
+      <div class="action-panel">
+        <button id="actionCopy" class="action-btn">复制</button>
+        <button id="actionQuote" class="action-btn">引用</button>
+        <button id="actionDelete" class="action-btn">删除</button>
+        <button id="actionRecall" class="action-btn">撤回</button>
+        <button id="actionCancel" class="action-btn cancel">取消</button>
+      </div>
+    </div>
+
+    <div id="confirmSheet" class="confirm-sheet hidden" role="dialog" aria-modal="true">
+      <div class="confirm-panel">
+        <div id="confirmText" class="confirm-text"></div>
+        <div class="confirm-actions">
+          <button id="confirmOk" class="confirm-btn go">确定</button>
+          <button id="confirmCancel" class="confirm-btn">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <input id="fileImage" type="file" accept="image/*" class="hidden" />
+    <input id="gateAvatarFile" type="file" accept="image/*" class="hidden" />
+
+    <div id="logDetail" class="sheet hidden" role="dialog" aria-modal="true">
+      <div class="sheet-panel">
+        <div class="sheet-header">
+          <span id="logDetailTitle" class="sheet-title">日志</span>
+          <button id="btnCloseLogDetail" class="icon-btn danger" aria-label="关闭">✕</button>
+        </div>
+        <pre id="logDetailSummary" class="log-summary"></pre>
+        <pre id="logDetailBody" class="log-body"></pre>
+      </div>
+    </div>
+
+    <script type="module" src="/src/app.js"></script>
+  </body>
+</html>
